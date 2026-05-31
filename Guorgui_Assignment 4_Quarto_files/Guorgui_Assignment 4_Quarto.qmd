@@ -1,0 +1,119 @@
+---
+title: "Assignment 4: Smoking and Cardiac Events Reproducible Report"
+author: "Jacob Guorgui"
+format: 
+  html: 
+    embed-resources: true 
+  docx: default
+---
+
+## Introduction
+
+A large body of literature has suggested that smoking may be linked to cardiac events. This is thought to be the case because smoking promotes atherosclerosis, increases thrombotic risk, and deprives the heart of oxygen while stressing the heart through increased blood pressure and heart rate. All these factors significantly raise the risk of a cardiac event, herein defined as a myocardial infarction or cardiac arrest. This is an especially important topic for research in that a cardiac event can be fatal if not addressed promptly. Moreover, cardiac events are especially costly to the healthcare system, which expends tremendous resources to facilitate timely intervention of these life-saving procedures to restore coronary blood flow. In this project, we analyze the association between smoking and the probability of having a cardiac event using a synthetic data set. We also explore the costs to the hospital associated with a cardiac event. We hypothesize that smoking significantly increases the risk of having a cardiac event, even after controlling for baseline risk factors. We additionally hypothesize that cardiac events will be associated with high hospital costs.
+
+# Methods
+
+### Data Source
+
+This study uses a simulated data set "cohort.csv" to study the topic. This data set was created using patient data from a single-institution hospital between 2022-2024. Each observation in the data set represents a hospital admission to a cardiology unit. All data will be made available in our GitHub repository for this study.
+
+### Variables
+
+Smoking status was determined using a binary variable "smoke," indicating any history of smoking in the last 10 years. Age was defined as a continuous variable in years, and sex as a binary variable. Cardiac events on admission were indicated using the "cardiac" variable and expressed as a binary outcome. Cost was modeled as a continuous variable in USD (\$).
+
+### Outcomes
+
+The main outcome of this study was the the association between cardiac events and smoking. The secondary outcome was the costs associated with a cardiac event. 
+
+### Analysis
+
+Continuous variables were expressed as means with standard deviations. To assess predictors of cardiac events, we regressed cardiac events on age, sex, and smoking using a logistic regression model. P\<0.05 was considered significant. The regression model used was as follows:
+
+$$\text{logit}\bigl(\Pr(\text{cardiac}_i = 1) )= \beta_0 + \beta_1 \,\text{age}_i + \beta_2 \,\text{female}_i + \beta_3 \,\text{smoke}_i.$$
+We additionally used adjusted linear regression to estimate the association between cost and having a cardiac event.
+
+### Analytic Code
+
+All analytic code will be made available on the GitHub repository for this project and is contained within the reproducible .qmd file here: https://github.com/jguorgui/Guorgui_Assignment4_HRP2023
+
+# Results
+
+The cardiac event rate was 5.5%. 12.9% of patients in our data set were smokers, 57.3% were female, with a mean age of 44.9, and mean cost per hospitalization of \$9398. Please see the below Table 1 for these characteristics:
+
+#### Table 1. Cohort Characteristics
+
+```{r,warning=FALSE}
+#| echo: false
+library(knitr)
+library(ggplot2)
+df <- read.csv("cohort.csv")
+Smoker <- mean(df$smoke, na.rm=TRUE)*100
+Cardiac_Event <- mean(df$cardiac, na.rm=TRUE)*100
+Female <- mean(df$female, na.rm=TRUE)*100
+Age <- mean(df$age, na.rm=TRUE)
+Cost <- mean(df$cost, na.rm=TRUE)
+
+Smoker        <- round(Smoker, 1)
+Cardiac_Event <- round(Cardiac_Event, 1)
+Female        <- round(Female, 1)
+Age      <- round(Age, 1)
+Cost   <- round(Cost, 1)
+
+Cohort_Characteristics_Table <- data.frame(
+    Variable = c("Smoker (%)", "Cardiac Events (%)", "Female (%)", "Age (mean)", "Cost (mean, $)"),
+    Value = c(Smoker, Cardiac_Event, Female, Age, Cost), stringsAsFactors = FALSE)
+
+knitr::kable(
+  Cohort_Characteristics_Table,
+  format = "html",
+  align = "l"
+)
+```
+
+Moreover, those who had a cardiac event appeared to have higher median hospitalization costs; see Figure 1 below:
+
+#### Figure 1. Relationship Between Costs and Cardiac Events
+```{r, warning=FALSE}
+#| echo: false
+library(ggplot2)
+
+ggplot(df, aes(x = factor(cardiac), y = cost)) +
+  geom_boxplot(fill="orange") +
+  labs(x = "Cardiac Event (0 = No, 1 = Yes)", y = "Cost $") +
+  theme_minimal()
+
+```
+
+In terms of costs, we also present a scatter plot of the relationship between age and hospital cost, showing a general positive linear association between age and costs. This is shown in Figure 2 below:
+
+#### Figure 2. Relationship Between Age and Hospital Cost
+```{r, warning=FALSE}
+#| echo: false
+ggplot(df, aes(x = age, y = cost)) +
+  geom_point(alpha = 0.3) +
+  labs(
+    x = "Age (years)", y = "Hospital cost ($)") +
+  theme_minimal()
+```
+
+
+```{r}
+#| echo: false
+regression_model <- glm(cardiac ~ age + female + smoke, family = binomial(link = "logit"), data = df)
+OR <- exp(coef(regression_model))
+cost_model_adj <- lm(cost ~ cardiac + age + female + smoke, data = df)
+```
+
+On adjusted logistic regression for the odds of having a cardiac event, patients who smoked had a 9.59 increased odds of cardiac events (p\<0.001). Being female was strongly protective of having a cardiac event (OR=0.07, p\<0.001), while age increased odds of cardiac events slightly (OR=1.01, p\<0.031).
+
+Finally, an adjusted linear regression analysis to assess associations with hospital costs showed that having a cardiac event was associated with \$519.97 higher hospital costs (p\<0.001). Each additional year was associated with \$16.76 higher hospital costs (p\<0.001). Patients who smoker had \$510.87 higher hospital costs (p\<0.001). Being female, however, was associated with a savings of \$271.15 per admission, on average.  
+
+# Discussion
+
+In this analysis, we find that smoking is associated with significantly higher odds of having a cardiac event, even after controlling for age and sex. We also show that having a cardiac event is associated with significantly higher hospital costs, but those who smoke in general also tend to have higher hospital costs. Older adults tend to also have higher costs, but interestingly age only very slightly increased the odds of having a cardiac event. This study indicates that advocacy efforts to promote smoking cessation can both save lives and money by reducing medical expenditures. Interventions should also focus more on male patients who smoke, as female sex was protective against cardiac events and generally associated with lower hospitilization costs on average. 
+
+Limitations include minimal other covariates that may influence the likelihood of having a cardiac event, such as diet, exercise levels, obesity, diabetes, or other chronic conditions. We additionally do not have cost data broken down with more granularity to understand the influence of procedural costs on overall admission costs. Future work should aim to limit confounding as much as possible, which admittedly is very difficult to do in this scenario, as this topic cannot be studied by a randomized trial.
+
+# AI Disclosure
+
+I did not use generative AI technology (e.g., ChatGPT) to complete any portion of the work.
